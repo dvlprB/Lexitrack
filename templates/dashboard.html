@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LexiTrack | Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0f0f0f; font-family: 'Inter', sans-serif; color: #d1d5db; margin: 0; }
+        .dark-card { background: #121212; border: 1px solid #222; }
+        #selected-filename { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="w-64 border-r border-zinc-900 p-6 flex flex-col bg-[#0f0f0f]">
+        <h1 class="text-2xl font-bold text-white mb-10 italic tracking-tighter uppercase">
+            LEXI<span class="text-amber-500">TRACK</span>
+        </h1>
+        <nav class="flex-1 space-y-2">
+            <a href="/dashboard" class="flex items-center px-4 py-3 bg-zinc-900 text-amber-500 rounded-xl border border-zinc-800 font-medium">
+                <i class="fa-solid fa-gauge-high mr-3"></i> Dashboard
+            </a>
+        </nav>
+        <a href="/logout" class="pt-6 border-t border-zinc-900 text-zinc-600 hover:text-red-400 flex items-center px-4 py-3 transition">
+            <i class="fa-solid fa-power-off mr-3"></i> Exit
+        </a>
+    </aside>
+
+    <main class="flex-1 flex flex-col bg-[#0f0f0f]">
+        <header class="h-20 border-b border-zinc-900 flex items-center justify-between px-10">
+            <h2 class="text-2xl font-bold text-white tracking-tight">Active Tracking</h2>
+
+            <!-- FIX 1: File picker + separate Process button -->
+            <form id="upload-form" action="/upload" method="POST" enctype="multipart/form-data" class="flex items-center space-x-3">
+
+                <!-- Hidden file input -->
+                <input type="file" id="file-input" name="file" class="hidden" accept=".pdf,.docx,.txt">
+
+                <!-- "New Doc" opens file explorer -->
+                <button type="button" onclick="document.getElementById('file-input').click()"
+                    class="cursor-pointer bg-zinc-900 border border-zinc-800 px-5 py-3 rounded-xl text-sm font-semibold hover:bg-zinc-800 transition">
+                    <i class="fa-solid fa-plus mr-2 text-amber-500"></i> New Doc
+                </button>
+
+                <!-- Shows selected filename -->
+                <span id="selected-filename" class="text-zinc-500 text-sm hidden"></span>
+
+                <!-- "Process" submits — only enabled after file selected -->
+                <button type="submit" id="process-btn" disabled
+                    class="bg-zinc-700 text-zinc-500 px-6 py-3 rounded-xl font-bold text-sm transition cursor-not-allowed"
+                    id="process-btn">
+                    Process
+                </button>
+            </form>
+        </header>
+
+        <div class="p-10 overflow-y-auto">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% for doc in docs %}
+                <div class="dark-card rounded-2xl p-6 hover:border-amber-600/50 transition duration-300">
+                    <div class="flex justify-between items-start mb-3 gap-4">
+                        <div class="flex-1 min-w-0">
+                            <!-- FIX 3: actual filename as main title -->
+                            <h3 class="text-lg font-bold text-white truncate leading-tight">
+                                {{ doc.name }}
+                            </h3>
+                            <!-- Gemini doc type as subtle subtitle -->
+                            <p class="text-xs text-amber-500/70 uppercase tracking-widest font-bold mt-0.5">
+                                {{ doc.doc_type }}
+                            </p>
+                        </div>
+                        <div class="flex space-x-2 shrink-0">
+                            <a href="/calendar/{{ doc.id }}"
+                                class="p-2.5 bg-zinc-900 rounded-lg text-zinc-500 hover:text-amber-500 border border-zinc-800 transition">
+                                <i class="fa-solid fa-calendar-day text-lg"></i>
+                            </a>
+                            <form action="/delete/{{ doc.id }}" method="POST"
+                                onsubmit="return confirm('Delete permanently?');">
+                                <button type="submit"
+                                    class="p-2.5 bg-zinc-900 rounded-lg text-zinc-600 hover:text-red-500 border border-zinc-800 transition">
+                                    <i class="fa-solid fa-trash-can text-lg"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-zinc-900/40 rounded-xl border border-zinc-800/50 mb-4 text-sm italic text-zinc-500 line-clamp-3 leading-relaxed">
+                        "{{ doc.snippet }}"
+                    </div>
+
+                    <div class="text-[10px] text-zinc-600 tracking-wider uppercase font-bold flex items-center mb-2">
+                        <i class="fa-solid fa-fingerprint mr-2 text-zinc-700"></i> {{ doc.uploaded_at }}
+                    </div>
+
+                    <div class="text-[10px] text-amber-600/70 tracking-wider uppercase font-bold">
+                        <i class="fa-solid fa-list-check mr-1"></i> {{ doc.task_count }} tasks extracted
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // FIX 1: Show filename and enable Process button only after file selected
+        document.getElementById('file-input').addEventListener('change', function () {
+            const file = this.files[0];
+            const btn = document.getElementById('process-btn');
+            const label = document.getElementById('selected-filename');
+
+            if (file) {
+                label.textContent = file.name;
+                label.classList.remove('hidden');
+                btn.disabled = false;
+                btn.className = 'bg-amber-600 hover:bg-amber-500 text-black px-6 py-3 rounded-xl font-bold text-sm transition cursor-pointer';
+            } else {
+                label.classList.add('hidden');
+                btn.disabled = true;
+                btn.className = 'bg-zinc-700 text-zinc-500 px-6 py-3 rounded-xl font-bold text-sm transition cursor-not-allowed';
+            }
+        });
+    </script>
+
+</body>
+</html>
